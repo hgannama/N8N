@@ -1,0 +1,129 @@
+{
+  "name": "Claude Hello World",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e9db9657-494b-4204-9695-b254edb8e557",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const systemPrompt = \"You are Claude responding as succinctly as possible.\";\nconst userPrompt = \"Hello world\";\n\nreturn [{\n  json: {\n    model: \"claude-3-5-sonnet-20241022\",\n    max_tokens: 256,\n    temperature: 0,\n    system: systemPrompt,\n    messages: [\n      {\n        role: \"user\",\n        content: userPrompt\n      }\n    ]\n  }\n}];"
+      },
+      "id": "e10c2836-01e6-4f7c-a0ff-c647fbabdd18",
+      "name": "Function → Build Claude Request",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"claude-sonnet-4-5-20250929\",\n  \"max_tokens\": 256,\n  \"temperature\": 0,\n  \"system\": \"You are Claude responding as succinctly as possible.\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello world\"\n    }\n  ]\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "bf35063b-430c-479d-90a4-d615c4bffd95",
+      "name": "Claude API Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "TsPtlGLuYOa7ekCT",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "const response = $json;\n\nlet messageText = response?.content?.[0]?.text || '';\nif (!messageText && response?.content?.length) {\n  const textBlock = response.content.find(block => block.type === 'text');\n  if (textBlock) {\n    messageText = textBlock.text;\n  }\n}\n\nreturn [{\n  json: {\n    claude_model: response.model,\n    claude_response: messageText || response,\n    raw_response: response\n  }\n}];"
+      },
+      "id": "5609f5ef-216b-47b4-8672-f0ab6d826baa",
+      "name": "Function → Display Response",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Function → Build Claude Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Function → Build Claude Request": {
+      "main": [
+        [
+          {
+            "node": "Claude API Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude API Call": {
+      "main": [
+        [
+          {
+            "node": "Function → Display Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "93e0606c-862d-4dcd-87b7-739a9151af04",
+  "meta": {
+    "instanceId": "8bbd75db5d93ed253da161a3f9a43848c8f523ad03d972422905e3095636f77f"
+  },
+  "id": "F1wdn5UswAALGlmy",
+  "tags": []
+}
